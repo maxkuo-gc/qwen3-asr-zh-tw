@@ -1,0 +1,9 @@
+qwen3-asr-zh-tw
+Copyright 2026 Max Kuo
+
+The training code in src/qwen3_asr_zh_tw/training is adapted from finetuning/qwen3_asr_sft.py in
+https://github.com/QwenLM/Qwen3-ASR (commit 7c6daf7), Copyright The Alibaba Qwen team,
+licensed under the Apache License 2.0.
+
+src/qwen3_asr_zh_tw/encoder_windows.py replaces methods of the audio encoder in qwen-asr 0.0.6,
+Copyright The Alibaba Qwen team, licensed under the Apache License 2.0.

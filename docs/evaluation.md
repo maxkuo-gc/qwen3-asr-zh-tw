@@ -29,6 +29,13 @@ vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW --dtype bfloat16
 qwen3-asr-zh-tw evaluate --server http://localhost:8000/v1 --model Maxkuo/Qwen3-ASR-1.7B-zh-TW --name 1.7b
 ```
 
+On an 8 GB card the 1.7B model leaves too little memory for the default settings, and the server stops with "Engine core initialization failed". Limit the clip length and the batch:
+
+```bash
+vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW --dtype bfloat16 --max-model-len 2048 --gpu-memory-utilization 0.85 \
+  --max-num-batched-tokens 1024 --max-num-seqs 16 --limit-mm-per-prompt '{"audio":{"count":1,"length":480000}}'
+```
+
 Without `--server` the model runs inside this package: 8-bit MLX on a Mac, BF16 with qwen-asr elsewhere. Expect small differences. On a sample of 2,539 clips the MLX version was within 0.25 points of vLLM with FP8 on every set.
 
 Scoring our stored vLLM outputs with this code gives the model card numbers (3.17, 5.41 and 8.34), and the confidence intervals against TEA-ASR-1.1 also match.

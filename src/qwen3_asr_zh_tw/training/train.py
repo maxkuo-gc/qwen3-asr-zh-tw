@@ -25,7 +25,7 @@ from huggingface_hub import snapshot_download
 from peft import LoraConfig, get_peft_model
 from qwen_asr import Qwen3ASRModel
 from torch import Tensor, nn
-from transformers import GenerationConfig, Trainer, TrainingArguments
+from transformers import GenerationConfig, Trainer, TrainingArguments, set_seed
 from transformers.trainer_utils import get_last_checkpoint
 
 from qwen3_asr_zh_tw.audio import SAMPLE_RATE
@@ -70,6 +70,8 @@ def train(size: Size, manifest: Path, out: Path, options: TrainingOptions) -> Pa
     out.mkdir(parents=True, exist_ok=True)
     (out / "options.json").write_text(json.dumps({"size": size, **asdict(options)}, indent=1))
 
+    # The Trainer sets the seed too, but only after the LoRA matrices got their random start values.
+    set_seed(options.seed)
     apply_encoder_windows()
     base = snapshot_download(release.base_repo, revision=release.base_revision)
     loaded = Qwen3ASRModel.from_pretrained(base, dtype=torch.bfloat16, device_map=None)

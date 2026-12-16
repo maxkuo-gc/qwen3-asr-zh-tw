@@ -25,7 +25,7 @@ The 0.6B recipe also trains on an 8 GB card. The 1.7B recipe does not fit there 
 
 On Windows with WSL, set `PYTORCH_ALLOC_CONF=` (empty) if training stops with "device not ready".
 
-Training is not bit-for-bit repeatable across GPUs and library versions, so a rerun gives a close model and not the same file. Merging is: `merge` on our released adapters reproduces every tensor of the published weights exactly (checked on Apple Silicon; x86 can differ by rounding).
+Training is not bit-for-bit repeatable across GPUs and library versions, so a rerun gives a close model and not the same file. The released runs also started from LoRA matrices that were drawn without a fixed seed; this package fixes it with `--seed`. Merging is: `merge` on our released adapters reproduces every tensor of the published weights exactly (checked on Apple Silicon; x86 can differ by rounding).
 
 ## Your own data
 

@@ -16,6 +16,7 @@ from qwen3_asr_zh_tw.transcriber import Backend, Transcriber, load_backend
 
 SIZES = tuple(RELEASES)
 TEST_SET_NAMES = ("cv19", "ntuml2021", "ascend")
+PACKAGE = "qwen3-asr-zh-tw[{extra}] @ git+https://github.com/maxkuo-gc/qwen3-asr-zh-tw"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -26,7 +27,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         extra = args.extra
         if extra is None or (error.name or "").startswith("qwen3_asr_zh_tw"):
             raise
-        print(f"This command needs more packages: pip install 'qwen3-asr-zh-tw[{extra}]'", file=sys.stderr)
+        print(
+            f"This command needs more packages: pip install '{PACKAGE.format(extra=extra)}'", file=sys.stderr
+        )
         print(f"(missing: {error.name})", file=sys.stderr)
         return 1
     except (AudioError, FileNotFoundError, ValueError) as error:

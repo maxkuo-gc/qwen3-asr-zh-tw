@@ -55,4 +55,4 @@ def test_missing_extra_tells_what_to_install(
 
     monkeypatch.setattr(cli, "_evaluate", fail)
     assert cli.main(["evaluate"]) == 1
-    assert "pip install 'qwen3-asr-zh-tw[eval]'" in capsys.readouterr().err
+    assert "pip install 'qwen3-asr-zh-tw[eval] @ git+https://" in capsys.readouterr().err

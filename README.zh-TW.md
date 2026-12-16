@@ -42,7 +42,7 @@ print(asr.transcribe("meeting.m4a", context="Kubernetes Terraform").text)
 
 模型是用 30 秒以內的片段訓練的，所以超過 30 秒的錄音會先在安靜的地方切開。模型偶爾會寫出簡體字，預設會轉成繁體；想看原始輸出就加 `--keep-simplified`。目前不分辨說話者，也沒有逐字時間。
 
-要給很多人同時用，請用支援 Qwen3-ASR 的 vLLM 架伺服器：`vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW`。
+要給很多人同時用，請用 vLLM 架伺服器（0.34.0 測過可以用）：`vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW`。不想裝 Python 的話，有 [GGUF 檔](https://huggingface.co/Maxkuo/Qwen3-ASR-1.7B-zh-TW-GGUF)，可以給 transcribe.cpp 和離線語音輸入 App Handy 用。
 
 ## 重現評測
 
@@ -52,7 +52,7 @@ qwen3-asr-zh-tw evaluate --model 1.7b --limit 50              # 先快速試一�
 qwen3-asr-zh-tw evaluate --model 1.7b                         # 三份公開測試集全跑
 ```
 
-它會下載公開的測試集、轉錄，再印出錯誤率。中途停掉，再執行一次會從停下的地方接著跑。怎麼跑出跟模型頁完全一樣的數字、怎麼測別的模型、怎麼比較兩個模型，請看 [docs/evaluation.md](docs/evaluation.md)（英文）。
+它會下載公開的測試集、轉錄，再印出錯誤率。中途停掉，再執行一次會從停下的地方接著跑。怎麼跑出模型頁的數字、怎麼測別的模型、怎麼比較兩個模型，請看 [docs/evaluation.md](docs/evaluation.md)（英文）。
 
 ## 微調
 

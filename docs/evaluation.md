@@ -20,9 +20,9 @@ Substitutions, deletions and insertions over all clips, divided by the number of
 
 The `loops` column is the number of clips where the output is more than three times as long as the reference and at least 30 tokens longer, which means the model got stuck repeating itself.
 
-## Getting exactly the published numbers
+## Getting the published numbers
 
-The model card numbers were measured through vLLM, with greedy decoding. Start a server and point `evaluate` at it:
+The model card numbers were measured through vLLM with greedy decoding and eight clips in flight, which is the default of `evaluate --server`. Start a server and point `evaluate` at it:
 
 ```bash
 vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW --dtype bfloat16
@@ -35,6 +35,16 @@ On an 8 GB card the 1.7B model leaves too little memory for the default settings
 vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW --dtype bfloat16 --max-model-len 2048 --gpu-memory-utilization 0.85 \
   --max-num-batched-tokens 1024 --max-num-seqs 16 --limit-mm-per-prompt '{"audio":{"count":1,"length":480000}}'
 ```
+
+vLLM 0.34.0 works. The numbers move a little from run to run, because the batches a clip lands in change the rounding and a close decision can tip over. We measured on an RTX 3060 Ti:
+
+| Set | Model card | Eight in flight, two runs | `--concurrency 1` |
+|---|---|---|---|
+| `cv19` | 3.17 | 3.15 / 3.14 | 3.14 |
+| `ntuml2021` | 5.41 | 5.45 / 5.42 | 5.46 |
+| `ascend` | 8.34 | 8.37 / 8.37 | 8.54 |
+
+`ascend` moves most because it is small: the 0.2 points in the last column come from 4 of 439 clips.
 
 Without `--server` the model runs inside this package: 8-bit MLX on a Mac, BF16 with qwen-asr elsewhere. Expect small differences. On a sample of 2,539 clips the MLX version was within 0.25 points of vLLM with FP8 on every set.
 

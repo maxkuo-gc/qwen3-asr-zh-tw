@@ -1,6 +1,7 @@
 """Normalization, error counts, intervals and resuming. The downloads are not tested here."""
 
 import json
+import threading
 from pathlib import Path
 
 import httpx
@@ -110,6 +111,51 @@ def test_interrupted_run_continues_without_repeating_clips(
     assert transcribe_set("cv19", backend, output) == clips
     assert backend.calls == 2
     assert read_outputs(output) == {"0": "先前的結果", "1": "新的結果", "2": "新的結果"}
+
+
+def test_clips_in_flight_overlap_but_are_written_in_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clips = [Clip(str(i), "今天", "x") for i in range(7)]
+    monkeypatch.setattr(
+        runner,
+        "iterate_clips",
+        lambda name: ((c, lambda c=c: np.full(8, int(c.id), np.float32)) for c in clips),
+    )
+    meeting = threading.Barrier(3, timeout=5)
+
+    class Backend:
+        def transcribe(self, audio: np.ndarray, context: str, language: str | None) -> str:
+            if audio[0] < 3:
+                meeting.wait()  # returns only when three calls are running at the same time
+            return f"第{int(audio[0])}句"
+
+    output = tmp_path / "cv19.jsonl"
+    transcribe_set("cv19", Backend(), output, concurrency=3)
+    assert list(read_outputs(output).items()) == [(str(i), f"第{i}句") for i in range(7)]
+
+
+def test_failure_keeps_the_finished_clips_and_stops(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    clips = [Clip(str(i), "今天", "x") for i in range(50)]
+    monkeypatch.setattr(
+        runner,
+        "iterate_clips",
+        lambda name: ((c, lambda c=c: np.full(8, int(c.id), np.float32)) for c in clips),
+    )
+    calls: list[int] = []
+
+    class Backend:
+        def transcribe(self, audio: np.ndarray, context: str, language: str | None) -> str:
+            calls.append(int(audio[0]))
+            if audio[0] == 5:
+                raise httpx.ConnectError("server went away")
+            return "好"
+
+    output = tmp_path / "cv19.jsonl"
+    with pytest.raises(httpx.ConnectError):
+        transcribe_set("cv19", Backend(), output, concurrency=2)
+    assert list(read_outputs(output)) == ["0", "1", "2", "3", "4"]
+    assert len(calls) < 10
 
 
 def test_server_receives_greedy_settings_and_language() -> None:

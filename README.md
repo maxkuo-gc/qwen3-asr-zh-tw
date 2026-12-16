@@ -42,7 +42,7 @@ print(asr.transcribe("meeting.m4a", context="Kubernetes Terraform").text)
 
 Recordings longer than 30 seconds are cut at quiet points, because the models were trained on clips of up to 30 seconds. The model now and then writes Simplified characters, so the output is converted to Traditional; `--keep-simplified` leaves it as it is. There are no speaker labels and no word times.
 
-For many users at once, serve the model with a vLLM build that supports Qwen3-ASR: `vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW`.
+For many users at once, serve the model with vLLM (0.34.0 works): `vllm serve Maxkuo/Qwen3-ASR-1.7B-zh-TW`. To run it without Python, there are [GGUF files](https://huggingface.co/Maxkuo/Qwen3-ASR-1.7B-zh-TW-GGUF) for transcribe.cpp and the Handy dictation app.
 
 ## Reproduce the benchmark
 
@@ -52,7 +52,7 @@ qwen3-asr-zh-tw evaluate --model 1.7b --limit 50              # a quick check
 qwen3-asr-zh-tw evaluate --model 1.7b                         # all three public sets
 ```
 
-This downloads the public test sets, transcribes them and prints the error rates. An interrupted run continues where it stopped. [docs/evaluation.md](docs/evaluation.md) explains how to get exactly the published numbers, evaluate any other model and compare two models with confidence intervals.
+This downloads the public test sets, transcribes them and prints the error rates. An interrupted run continues where it stopped. [docs/evaluation.md](docs/evaluation.md) explains how to get the published numbers, evaluate any other model and compare two models with confidence intervals.
 
 ## Fine-tune
 

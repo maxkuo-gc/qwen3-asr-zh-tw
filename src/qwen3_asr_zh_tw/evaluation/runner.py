@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections import deque
 from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from itertools import islice
 from pathlib import Path
 
@@ -20,11 +22,13 @@ def transcribe_set(
     *,
     language: str | None = None,
     limit: int | None = None,
+    concurrency: int = 1,
     progress: Progress | None = None,
 ) -> list[Clip]:
     """Write one ``{"id", "text"}`` line per clip and return the clips that were covered.
 
     Clips already in ``output`` are skipped, so an interrupted run continues where it stopped.
+    ``concurrency`` is the number of clips in flight; use more than one only with a server.
     The text is stored as the model wrote it; scoring ignores Simplified/Traditional differences.
     """
     done = read_outputs(output) if output.exists() else {}
@@ -32,15 +36,29 @@ def transcribe_set(
     # Start from complete lines only. Appending to half a line would spoil the next result as well.
     output.write_text("".join(_line(key, text) for key, text in done.items()), encoding="utf-8")
     clips: list[Clip] = []
-    with output.open("a", encoding="utf-8") as file:
-        for clip, decode in islice(iterate_clips(name), limit):
-            clips.append(clip)
-            if clip.id not in done:
-                text = backend.transcribe(decode(), "", language)
-                file.write(_line(clip.id, text))
-                file.flush()
-            if progress:
-                progress(len(clips), clip.id)
+    running: deque[tuple[str, Future[str]]] = deque()
+    with output.open("a", encoding="utf-8") as file, ThreadPoolExecutor(concurrency) as pool:
+
+        def write_oldest() -> None:
+            clip_id, future = running.popleft()
+            file.write(_line(clip_id, future.result()))
+            file.flush()
+
+        try:
+            for clip, decode in islice(iterate_clips(name), limit):
+                clips.append(clip)
+                if clip.id not in done:
+                    running.append((clip.id, pool.submit(backend.transcribe, decode(), "", language)))
+                    if len(running) >= concurrency:
+                        write_oldest()
+                if progress:
+                    progress(len(clips), clip.id)
+            while running:
+                write_oldest()
+        except BaseException:
+            # Do not send the clips that are still waiting when one failed or the user stopped the run.
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
     return clips
 
 

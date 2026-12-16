@@ -65,6 +65,9 @@ def _parser() -> argparse.ArgumentParser:
         "--server", metavar="URL", help="use an OpenAI-compatible server, e.g. http://localhost:8000/v1"
     )
     command.add_argument(
+        "--concurrency", type=int, default=8, help="clips sent to the server at once (default: 8)"
+    )
+    command.add_argument(
         "--out", type=Path, default=Path("results"), help="results folder (default: results)"
     )
     command.add_argument("--name", help="name of this run (default: the model name)")
@@ -152,7 +155,13 @@ def _evaluate(args: argparse.Namespace) -> int:
     for name in args.sets:
         path = folder / f"{name}.jsonl"
         clips = transcribe_set(
-            name, backend, path, language=args.language, limit=args.limit, progress=_show_progress(name)
+            name,
+            backend,
+            path,
+            language=args.language,
+            limit=args.limit,
+            concurrency=args.concurrency if args.server else 1,
+            progress=_show_progress(name),
         )
         score = summarize(clips, read_outputs(path))
         print(f"\r{name:<12}{score.clips:>7}{score.error_rate:>11.2f}%{score.loops:>7}", flush=True)

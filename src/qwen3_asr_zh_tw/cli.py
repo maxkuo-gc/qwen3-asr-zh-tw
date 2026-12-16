@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -187,6 +188,9 @@ def _export_data(args: argparse.Namespace) -> int:
 
 
 def _train(args: argparse.Namespace) -> int:
+    # Batches differ a lot in length; without this the allocator fragments and runs out of memory.
+    # PyTorch reads it once, so it has to be set before PyTorch is imported.
+    os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
     from qwen3_asr_zh_tw.training.train import TrainingOptions, train
 
     adapter = train(

@@ -14,7 +14,6 @@ Adapted from finetuning/qwen3_asr_sft.py in QwenLM/Qwen3-ASR (Apache-2.0). Diffe
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -70,8 +69,6 @@ def train(size: Size, manifest: Path, out: Path, options: TrainingOptions) -> Pa
     release = RELEASES[size]
     out.mkdir(parents=True, exist_ok=True)
     (out / "options.json").write_text(json.dumps({"size": size, **asdict(options)}, indent=1))
-    # Batches differ a lot in length; without this the allocator fragments and runs out of memory.
-    os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
 
     apply_encoder_windows()
     base = snapshot_download(release.base_repo, revision=release.base_revision)
